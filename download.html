@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Download File – FileShare</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary:#A520E4; --secondary:#00E0B8;
+            --gradient:linear-gradient(135deg,var(--primary) 0%,var(--secondary) 100%);
+            --bg-dark:#07071A; --bg-card:#0E0E28;
+            --text:#F7F5FF; --text2:rgba(248,244,255,.65);
+            --text3:rgba(248,244,255,.35); --border:rgba(255,255,255,.08);
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Cairo',sans-serif;background:var(--bg-dark);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+        body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(165,32,228,.1) 0%,transparent 50%);pointer-events:none;z-index:0;}
+
+        /* Header */
+        .header{position:fixed;top:0;left:0;right:0;z-index:100;padding:14px 0;background:rgba(7,7,26,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+        .header-inner{max-width:620px;margin:0 auto;padding:0 20px;display:flex;justify-content:space-between;align-items:center;}
+        .logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+        .logo-icon{width:36px;height:36px;background:var(--gradient);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;}
+        .logo-text{font-size:18px;font-weight:800;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .nav-link{color:var(--text2);text-decoration:none;font-size:14px;display:flex;align-items:center;gap:6px;transition:color .3s;}
+        .nav-link:hover{color:var(--secondary);}
+
+        /* Main */
+        .main{flex:1;display:flex;align-items:center;justify-content:center;padding:100px 20px 40px;}
+
+        /* Card */
+        .file-card{
+            width:min(100%,480px);background:var(--bg-card);border:1px solid var(--border);border-radius:22px;overflow:hidden;margin:0 auto;
+            box-shadow:0 0 0 1px var(--border),0 30px 80px rgba(0,0,0,.5),0 0 50px rgba(165,32,228,.08);
+        }
+        .card-header{
+            background:linear-gradient(180deg,rgba(165,32,228,.07) 0%,transparent 100%);
+            border-bottom:1px solid var(--border);
+            padding:34px 24px 30px;text-align:center;position:relative;
+        }
+        .card-header::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--gradient);}
+        .card-header::after{
+            content:'';position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);
+            width:220px;height:60px;
+            background:radial-gradient(ellipse,rgba(165,32,228,.12) 0%,transparent 70%);
+            pointer-events:none;
+        }
+        .header-content{position:relative;z-index:1;}
+        .file-icon{width:70px;height:70px;border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:30px;}
+        .file-icon.zip{background:rgba(251,191,36,.15);color:#fbbf24;}
+        .file-icon.pdf{background:rgba(239,68,68,.15);color:#ef4444;}
+        .file-icon.image{background:rgba(16,185,129,.15);color:#10b981;}
+        .file-icon.video{background:rgba(139,92,246,.15);color:#8b5cf6;}
+        .file-icon.audio{background:rgba(236,72,153,.15);color:#ec4899;}
+        .file-icon.doc{background:rgba(59,130,246,.15);color:#3b82f6;}
+        .file-icon.other{background:rgba(100,116,139,.15);color:#94a3b8;}
+        .file-name{font-size:19px;font-weight:700;margin-bottom:6px;word-break:break-word;line-height:1.4;}
+        .file-size{font-size:14px;opacity:.7;}
+        .card-body{padding:26px 22px;}
+        .info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:20px;}
+        .info-item{background:rgba(255,255,255,.035);border:1px solid var(--border);padding:13px 10px;border-radius:12px;text-align:center;}
+        .info-label{font-size:11px;color:var(--text3);margin-bottom:4px;}
+        .info-value{font-size:14px;font-weight:600;}
+        .desc-box{background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px;}
+        .desc-box h4{font-size:13px;color:var(--text2);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+        .desc-box p{font-size:14px;color:var(--text2);line-height:1.7;}
+
+        /* Download button */
+        .download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:17px;background:var(--gradient);color:#fff;font-size:16px;font-weight:700;border:none;border-radius:14px;cursor:pointer;text-decoration:none;position:relative;overflow:hidden;transition:all .3s;font-family:inherit;}
+        .download-btn::before{content:'';position:absolute;inset:2px;background:var(--bg-dark);border-radius:12px;transition:opacity .3s;}
+        .download-btn span{position:relative;z-index:1;}
+        .download-btn:hover::before{opacity:0;}
+        .download-btn:hover{transform:translateY(-2px);box-shadow:0 15px 35px rgba(165,32,228,.35);}
+
+        /* AdBlock alert — pink box as shown in the screenshot */
+        .adblock-alert{
+            display:none;
+            width:100%;
+            padding:18px 20px;
+            background:#fee2e2;
+            border:1px solid #fca5a5;
+            border-radius:14px;
+            text-align:center;
+            font-size:15px;
+            font-weight:600;
+            color:#b91c1c;
+        }
+        .adblock-alert i{margin-right:8px;}
+        .adblock-retry{margin-top:10px;font-size:13px;color:#b91c1c;opacity:.8;display:block;cursor:pointer;text-decoration:underline;}
+
+        /* Safety box */
+        .safety-box{margin-top:16px;padding:14px;background:rgba(0,224,184,.07);border:1px solid rgba(0,224,184,.2);border-radius:12px;display:flex;align-items:flex-start;gap:12px;}
+        .safety-box i{color:var(--secondary);font-size:18px;margin-top:2px;}
+        .safety-box p{color:var(--text2);font-size:12px;line-height:1.6;}
+
+        /* Error / Loading */
+        .error-state{text-align:center;padding:60px 30px;}
+        .error-state i{font-size:60px;color:#ef4444;margin-bottom:20px;display:block;}
+        .error-state h2{font-size:22px;margin-bottom:12px;}
+        .error-state p{color:var(--text2);margin-bottom:20px;font-size:14px;}
+        .error-state a{display:inline-flex;align-items:center;gap:8px;padding:12px 25px;background:var(--gradient);color:#fff;border-radius:12px;text-decoration:none;font-weight:600;font-size:14px;}
+        .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px;}
+        .spinner{width:45px;height:45px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite;}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .loading p{margin-top:15px;color:var(--text2);font-size:14px;}
+
+        /* Footer */
+        .footer{text-align:center;padding:20px;color:var(--text3);font-size:12px;border-top:1px solid var(--border);}
+
+        @media(max-width:480px){
+            .main{padding:90px 14px 30px;}
+            .card-header{padding:24px 16px;}
+            .card-body{padding:22px 16px;}
+            .file-name{font-size:17px;}
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+    <div class="header-inner">
+        <a href="index.html" class="logo">
+            <div class="logo-icon"><i class="fas fa-cloud"></i></div>
+            <span class="logo-text" id="siteName">FileShare</span>
+        </a>
+        <a href="index.html" class="nav-link"><i class="fas fa-home"></i> Home</a>
+    </div>
+</header>
+
+<main class="main">
+    <!-- Loading -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Loading file details...</p>
+    </div>
+
+    <!-- Error -->
+    <div class="error-state" id="error" style="display:none;">
+        <i class="fas fa-exclamation-triangle"></i>
+        <h2>File Not Found</h2>
+        <p>The requested file does not exist or has been removed.</p>
+        <a href="index.html"><i class="fas fa-arrow-left"></i> Back to Home</a>
+    </div>
+
+    <!-- File Card -->
+    <div class="file-card" id="fileCard" style="display:none;">
+        <div class="card-header">
+            <div class="header-content">
+                <div class="file-icon" id="fileIcon"><i class="fas fa-file"></i></div>
+                <h1 class="file-name" id="fileName">File Name</h1>
+                <p class="file-size" id="fileSize">Size: --</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="info-grid">
+                <div class="info-item"><div class="info-label">File Type</div><div class="info-value" id="fileType">--</div></div>
+                <div class="info-item"><div class="info-label">Category</div><div class="info-value" id="fileCat">--</div></div>
+                <div class="info-item"><div class="info-label">Downloads</div><div class="info-value" id="fileDownloads">--</div></div>
+                <div class="info-item"><div class="info-label">Upload Date</div><div class="info-value" id="fileDate">--</div></div>
+            </div>
+
+            <!-- Description (rendered only if present) -->
+            <div class="desc-box" id="descBox" style="display:none;">
+                <h4><i class="fas fa-info-circle"></i> Description</h4>
+                <p id="fileDesc"></p>
+            </div>
+
+            <!-- AdBlock warning (shown instead of download btn when blocked) -->
+            <div class="adblock-alert" id="adblockAlert">
+                <i class="fas fa-ban"></i> Please disable AdBlock to continue.
+                <span class="adblock-retry" onclick="recheckAdblock()">I disabled it — check again</span>
+            </div>
+
+            <!-- Download button (hidden when adblock detected) -->
+            <a href="get.html" class="download-btn" id="downloadBtn">
+                <span><i class="fas fa-download"></i> Download File</span>
+            </a>
+
+            <div class="safety-box">
+                <i class="fas fa-shield-alt"></i>
+                <p>This file has been verified and is safe to download. You will be redirected to a direct download link.</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="footer">© <span id="footerYear"></span> <span id="footerSite">FileShare</span></footer>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<script>
+    document.getElementById('footerYear').textContent = new Date().getFullYear();
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyC_Z4YUsQSgIFdACc8VI2qktfHdl6yYRHw",
+        authDomain: "streaming-19ffd.firebaseapp.com",
+        databaseURL: "https://streaming-19ffd-default-rtdb.firebaseio.com",
+        projectId: "streaming-19ffd",
+        storageBucket: "streaming-19ffd.firebasestorage.app"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const urlParams = new URLSearchParams(location.search);
+    const fileId = urlParams.get('id');
+    let adblockCheckEnabled = false;
+
+    // Load settings
+    db.ref('settings').once('value').then(snap => {
+        const s = snap.val() || {};
+        const name = s.siteName || 'FileShare';
+        document.getElementById('siteName').textContent  = name;
+        document.getElementById('footerSite').textContent = name;
+        adblockCheckEnabled = !!(s.adblock && s.adblock.enabled);
+        injectCustomCode(s);
+    });
+
+    // Load file (once)
+    if (fileId) {
+        db.ref('files/' + fileId).once('value').then(snap => {
+            const f = snap.val();
+            if (f) displayFile(f);
+            else   showError();
+        }).catch(showError);
+    } else {
+        showError();
+    }
+
+    function displayFile(file) {
+        document.getElementById('loading').style.display   = 'none';
+        document.getElementById('fileCard').style.display  = 'block';
+
+        const name = file.name || 'File';
+        document.getElementById('fileName').textContent     = name;
+        document.getElementById('fileSize').textContent     = 'Size: ' + fmtSize(file.size||0);
+        document.getElementById('fileType').textContent     = fileType(name);
+        document.getElementById('fileCat').textContent      = normCat(file.category||'Other');
+        document.getElementById('fileDownloads').textContent= fmtNum(file.downloads||0) + ' downloads';
+        document.getElementById('fileDate').textContent     = fmtDate(file.createdAt);
+
+        // Icon
+        const iconEl = document.getElementById('fileIcon');
+        iconEl.innerHTML   = `<i class="fas ${fileIcon(name)}"></i>`;
+        iconEl.className   = 'file-icon ' + iconClass(name);
+
+        // Description
+        if (file.description && file.description.trim()) {
+            document.getElementById('fileDesc').textContent = file.description;
+            document.getElementById('descBox').style.display = 'block';
+        }
+
+        // Set download link — intercept click to write access token first
+        const dlBtn = document.getElementById('downloadBtn');
+        dlBtn.href = 'get.html?id=' + encodeURIComponent(fileId);
+        dlBtn.addEventListener('click', function() {
+            sessionStorage.setItem('dlAccess_' + fileId, '1');
+        });
+
+        document.title = name + ' – ' + (document.getElementById('siteName').textContent);
+
+        // Adblock check AFTER card is shown
+        if (adblockCheckEnabled) {
+            runAdblockCheck();
+        }
+    }
+
+    /* ── AdBlock Detection ── */
+    function runAdblockCheck() {
+        const bait = document.createElement('div');
+        bait.innerHTML = '&nbsp;';
+        bait.className = 'pub_300x250 pub_300x250m pub_728x90 text-ad textAd text_ad adsbox googlead google_ad ad-unit';
+        bait.style.cssText = 'position:absolute;top:-200vh;left:-200vw;width:1px;height:1px;pointer-events:none;';
+        document.body.appendChild(bait);
+        setTimeout(() => {
+            const blocked = !bait.offsetHeight || !bait.offsetWidth ||
+                            getComputedStyle(bait).display     === 'none' ||
+                            getComputedStyle(bait).visibility  === 'hidden' ||
+                            getComputedStyle(bait).opacity     === '0' ||
+                            bait.offsetParent === null;
+            if (bait.parentNode) bait.parentNode.removeChild(bait);
+            if (blocked) setAdblockMode(true);
+        }, 350);
+    }
+
+    function recheckAdblock() {
+        // Full page reload gives the cleanest re-check after user disables AdBlock
+        location.reload();
+    }
+
+    function setAdblockMode(isBlocked) {
+        document.getElementById('adblockAlert').style.display  = isBlocked  ? 'block' : 'none';
+        document.getElementById('downloadBtn').style.display   = isBlocked  ? 'none'  : 'flex';
+        if (isBlocked) {
+            document.getElementById('adblockAlert').innerHTML =
+                '<i class="fas fa-ban"></i> Please disable AdBlock to continue.' +
+                '<span class="adblock-retry" onclick="recheckAdblock()">I disabled it — check again</span>';
+        }
+    }
+
+    function showError() {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('error').style.display   = 'block';
+    }
+
+    /* ── Custom Code Injection ── */
+    function injectCustomCode(s) {
+        if (!s || !s.code) return;
+        if (s.code.analytics) {
+            const id = s.code.analytics.trim();
+            if (id) {
+                const sc = document.createElement('script');
+                sc.async = true;
+                sc.src   = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+                document.head.appendChild(sc);
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date()); gtag('config', id);
+            }
+        }
+        if (s.code.head) document.head.insertAdjacentHTML('beforeend', s.code.head);
+        if (s.code.body) document.body.insertAdjacentHTML('beforeend', s.code.body);
+    }
+
+    /* ── Helpers ── */
+    function fmtSize(b){if(!b)return'Unknown';const s=['B','KB','MB','GB'],i=Math.floor(Math.log(b)/Math.log(1024));return parseFloat((b/Math.pow(1024,i)).toFixed(2))+' '+s[i];}
+    function fmtNum(n){if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return String(n);}
+    function fmtDate(t){return t?new Date(t).toLocaleDateString('en-US'):'--';}
+    function fileType(f){if(!f)return'File';const e=f.split('.').pop().toLowerCase(),m={zip:'Archive',rar:'Archive','7z':'Archive',pdf:'PDF',doc:'Word',docx:'Word',xls:'Excel',xlsx:'Excel',ppt:'PowerPoint',pptx:'PowerPoint',jpg:'Image',jpeg:'Image',png:'Image',mp4:'Video',mkv:'Video',mp3:'Audio',wav:'Audio',exe:'App',apk:'App'};return m[e]||e.toUpperCase()||'File';}
+    function normCat(c){const m={Software:'Software',Games:'Games',Books:'Books',Video:'Video',Images:'Images',Audio:'Audio',Other:'Other'};return m[c]||'Other';}
+    function iconClass(f){const e=f.split('.').pop().toLowerCase();if(['zip','rar','7z','tar','gz'].includes(e))return'zip';if(['pdf'].includes(e))return'pdf';if(['jpg','jpeg','png','gif','webp','svg'].includes(e))return'image';if(['mp4','avi','mkv','mov','wmv'].includes(e))return'video';if(['mp3','wav','ogg','m4a','flac'].includes(e))return'audio';if(['doc','docx','txt','xls','xlsx','ppt','pptx'].includes(e))return'doc';return'other';}
+    function fileIcon(f){const e=f.split('.').pop().toLowerCase();if(['zip','rar','7z'].includes(e))return'fa-file-archive';if(['pdf'].includes(e))return'fa-file-pdf';if(['jpg','jpeg','png','gif','webp','svg'].includes(e))return'fa-file-image';if(['mp4','avi','mkv','mov','wmv'].includes(e))return'fa-file-video';if(['mp3','wav','ogg','m4a','flac'].includes(e))return'fa-file-audio';if(['doc','docx','txt'].includes(e))return'fa-file-word';if(['xls','xlsx'].includes(e))return'fa-file-excel';if(['ppt','pptx'].includes(e))return'fa-file-powerpoint';return'fa-file';}
+</script>
+</body>
+</html>

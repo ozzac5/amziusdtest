@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard – FileShare</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary:#A520E4; --secondary:#00E0B8;
+            --gradient:linear-gradient(135deg,var(--primary) 0%,var(--secondary) 100%);
+            --bg-dark:#07071A; --bg-card:#0E0E28; --bg-hover:#151538;
+            --text:#F7F5FF; --text2:rgba(248,244,255,.65); --text3:rgba(248,244,255,.35);
+            --border:rgba(255,255,255,.08);
+            --success:#10b981; --danger:#ef4444; --warning:#f59e0b;
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Cairo',sans-serif;background:var(--bg-dark);color:var(--text);min-height:100vh;}
+        body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 0% 0%,rgba(165,32,228,.08) 0%,transparent 50%);pointer-events:none;z-index:0;}
+        ::-webkit-scrollbar{width:6px;} ::-webkit-scrollbar-track{background:var(--bg-dark);} ::-webkit-scrollbar-thumb{background:var(--primary);border-radius:3px;}
+
+        /* Sidebar */
+        .sidebar{position:fixed;top:0;left:0;width:260px;height:100vh;background:var(--bg-card);border-right:1px solid var(--border);z-index:100;display:flex;flex-direction:column;}
+        .sidebar-header{padding:24px;border-bottom:1px solid var(--border);}
+        .logo{display:flex;align-items:center;gap:12px;text-decoration:none;}
+        .logo-icon{width:42px;height:42px;background:var(--gradient);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;box-shadow:0 8px 25px rgba(165,32,228,.3);}
+        .logo-text{font-size:18px;font-weight:800;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .logo-sub{font-size:11px;color:var(--text2);margin-top:2px;}
+        .nav{padding:14px 0;flex:1;overflow-y:auto;}
+        .nav-btn{display:flex;align-items:center;gap:12px;width:100%;padding:14px 24px;background:none;border:none;color:var(--text2);font-size:14px;cursor:pointer;font-family:inherit;text-align:left;transition:all .3s;border-right:3px solid transparent;}
+        .nav-btn:hover{background:var(--bg-hover);color:var(--text);}
+        .nav-btn.active{background:rgba(165,32,228,.1);color:var(--secondary);border-right-color:var(--secondary);}
+        .nav-btn i{width:20px;text-align:center;}
+        .sidebar-footer{padding:18px;border-top:1px solid var(--border);}
+        .view-link{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;background:var(--gradient);color:#fff;border-radius:12px;text-decoration:none;font-size:14px;font-weight:600;transition:all .3s;position:relative;overflow:hidden;}
+        .view-link::before{content:'';position:absolute;inset:2px;background:var(--bg-card);border-radius:10px;transition:opacity .3s;}
+        .view-link span{position:relative;z-index:1;}
+        .view-link:hover::before{opacity:0;}
+        .logout-btn{width:100%;margin-top:10px;padding:11px;border:1px solid var(--border);border-radius:12px;background:transparent;color:var(--text2);cursor:pointer;font-family:inherit;font-size:13px;transition:all .3s;}
+        .logout-btn:hover{color:#fff;border-color:var(--danger);background:rgba(239,68,68,.15);}
+
+        /* Main */
+        .main{margin-left:260px;padding:30px;min-height:100vh;position:relative;z-index:1;}
+        .page-title{font-size:26px;font-weight:700;margin-bottom:28px;display:flex;align-items:center;gap:12px;}
+        .page-title i{color:var(--secondary);}
+        .section{display:none;animation:fadeIn .3s;}
+        .section.active{display:block;}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+        /* Stats */
+        .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin-bottom:28px;}
+        .stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:22px;display:flex;align-items:center;gap:16px;transition:all .3s;}
+        .stat-card:hover{border-color:rgba(165,32,228,.3);transform:translateY(-2px);}
+        .stat-icon{width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;}
+        .stat-icon.purple{background:rgba(165,32,228,.15);color:var(--primary);}
+        .stat-icon.green{background:rgba(16,185,129,.15);color:var(--success);}
+        .stat-icon.orange{background:rgba(245,158,11,.15);color:var(--warning);}
+        .stat-num{font-size:30px;font-weight:800;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .stat-label{font-size:13px;color:var(--text2);margin-top:3px;}
+
+        /* Form cards */
+        .form-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:26px;margin-bottom:22px;}
+        .form-title{font-size:17px;font-weight:700;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+        .form-title i{color:var(--primary);}
+        .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;}
+        .form-group{margin-bottom:16px;}
+        .form-group label{display:block;margin-bottom:8px;font-size:13px;color:var(--text2);font-weight:500;}
+        .form-group input,.form-group select,.form-group textarea{width:100%;padding:13px 15px;background:var(--bg-dark);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:14px;font-family:inherit;transition:all .3s;}
+        .form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(165,32,228,.1);}
+        .form-group textarea{resize:vertical;min-height:110px;font-size:13px;}
+        .form-group select option{background:var(--bg-card);}
+        .form-tip{font-size:11px;color:var(--text3);margin-top:5px;}
+        .form-btns{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;}
+
+        /* Buttons */
+        .btn{padding:13px 26px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;border:none;transition:all .3s;display:inline-flex;align-items:center;gap:8px;text-decoration:none;}
+        .btn-primary{background:var(--gradient);color:#fff;position:relative;overflow:hidden;}
+        .btn-primary::before{content:'';position:absolute;inset:2px;background:var(--bg-dark);border-radius:10px;transition:opacity .3s;}
+        .btn-primary span{position:relative;z-index:1;}
+        .btn-primary:hover::before{opacity:0;}
+        .btn-secondary{background:var(--bg-hover);color:var(--text);border:1px solid var(--border);}
+        .btn-secondary:hover{border-color:var(--primary);}
+        .btn-danger{background:var(--danger);color:#fff;}
+        .btn-danger:hover{opacity:.9;}
+        .btn-sm{padding:8px 13px;font-size:12px;border-radius:8px;}
+
+        /* Info box */
+        .info-box{background:rgba(0,224,184,.05);border:1px solid rgba(0,224,184,.2);border-radius:12px;padding:16px;margin-bottom:18px;}
+        .info-box h4{color:var(--secondary);font-size:14px;margin-bottom:10px;display:flex;align-items:center;gap:8px;font-weight:600;}
+        .info-box ul{list-style:none;}
+        .info-box li{color:var(--text2);font-size:13px;padding:4px 0;display:flex;align-items:center;gap:8px;}
+        .info-box li i{color:var(--secondary);font-size:10px;}
+
+        /* Toggle switch */
+        .toggle-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);margin-bottom:16px;}
+        .toggle-row:last-of-type{border-bottom:none;margin-bottom:0;}
+        .toggle-label h4{font-size:15px;font-weight:600;margin-bottom:3px;}
+        .toggle-label p{font-size:12px;color:var(--text2);max-width:380px;}
+        .toggle-switch{position:relative;width:52px;height:28px;flex-shrink:0;}
+        .toggle-switch input{opacity:0;width:0;height:0;}
+        .toggle-track{position:absolute;inset:0;background:rgba(255,255,255,.1);border-radius:14px;cursor:pointer;transition:background .3s;border:1px solid var(--border);}
+        .toggle-track::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .3s,background .3s;}
+        .toggle-switch input:checked + .toggle-track{background:var(--gradient);border-color:transparent;}
+        .toggle-switch input:checked + .toggle-track::after{transform:translateX(24px);}
+
+        /* Files table */
+        .files-table{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+        .table-toolbar{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+        .search-input{flex:1;padding:10px 15px;background:var(--bg-dark);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:14px;transition:border-color .3s;}
+        .search-input:focus{outline:none;border-color:var(--primary);}
+        .table-wrapper{overflow-x:auto;}
+        .files-table table{width:100%;border-collapse:collapse;min-width:600px;}
+        .files-table th,.files-table td{padding:15px 18px;text-align:left;border-bottom:1px solid var(--border);}
+        .files-table th{background:var(--bg-hover);font-weight:600;font-size:13px;color:var(--text2);}
+        .files-table tr:hover td{background:rgba(255,255,255,.02);}
+        .files-table tr:last-child td{border-bottom:none;}
+        .file-name-cell{display:flex;align-items:center;gap:12px;}
+        .file-icon-sm{width:36px;height:36px;background:rgba(165,32,228,.15);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--primary);flex-shrink:0;}
+        .actions{display:flex;gap:8px;}
+        .section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:15px;}
+        .empty-state{text-align:center;padding:60px 30px;}
+        .empty-state i{font-size:60px;color:var(--text3);margin-bottom:20px;display:block;}
+        .empty-state h3{font-size:20px;margin-bottom:10px;}
+        .empty-state p{color:var(--text2);font-size:14px;}
+        .badge{display:inline-flex;padding:4px 10px;background:rgba(165,32,228,.12);border:1px solid rgba(165,32,228,.2);border-radius:20px;font-size:12px;color:var(--text2);}
+
+        /* Toast */
+        .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--success);color:#fff;padding:14px 26px;border-radius:12px;font-size:14px;font-weight:500;transition:transform .3s;z-index:1000;box-shadow:0 10px 30px rgba(0,0,0,.3);display:flex;align-items:center;gap:10px;white-space:nowrap;}
+        .toast.show{transform:translateX(-50%) translateY(0);}
+        .toast.error{background:var(--danger);}
+
+        /* Modal */
+        .modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;backdrop-filter:blur(5px);}
+        .modal.show{display:flex;}
+        .modal-content{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:28px;max-width:420px;width:100%;animation:fadeIn .2s;}
+        .modal-title{font-size:19px;font-weight:700;margin-bottom:14px;}
+        .modal-body{color:var(--text2);margin-bottom:18px;line-height:1.6;}
+        .modal-footer{display:flex;gap:12px;justify-content:flex-end;}
+        .copy-group{display:flex;gap:10px;}
+        .copy-group input{flex:1;}
+        .copy-btn{padding:13px 16px;background:var(--bg-hover);border:1px solid var(--border);border-radius:12px;color:var(--text);cursor:pointer;transition:all .3s;font-size:16px;}
+        .copy-btn:hover{background:var(--primary);border-color:var(--primary);color:#fff;}
+
+        /* Auth */
+        .auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;position:relative;z-index:2;}
+        .auth-card{width:100%;max-width:430px;background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:34px 28px;}
+        .auth-logo{display:flex;align-items:center;gap:12px;margin-bottom:28px;justify-content:center;}
+        .auth-logo-icon{width:48px;height:48px;background:var(--gradient);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;box-shadow:0 8px 30px rgba(165,32,228,.4);}
+        .auth-logo-text{font-size:24px;font-weight:800;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .auth-title{font-size:22px;font-weight:700;margin-bottom:7px;text-align:center;}
+        .auth-sub{color:var(--text2);font-size:14px;margin-bottom:26px;text-align:center;}
+        .admin-shell{display:none;}
+
+        /* Mobile toggle */
+        .mobile-toggle{display:none;position:fixed;top:14px;left:14px;z-index:150;width:44px;height:44px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:20px;cursor:pointer;align-items:center;justify-content:center;transition:all .3s;}
+        .mobile-toggle:hover{border-color:var(--primary);}
+        .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;backdrop-filter:blur(2px);}
+        .sidebar-overlay.show{display:block;}
+
+        /* Code editor hint */
+        .code-hint{font-size:12px;color:var(--text3);margin-top:6px;display:flex;align-items:center;gap:6px;}
+
+        @media(max-width:900px){
+            .sidebar{transform:translateX(-100%);transition:transform .3s;}
+            .sidebar.open{transform:translateX(0);}
+            .main{margin-left:0;padding:76px 18px 28px;}
+            .mobile-toggle{display:flex;}
+        }
+    </style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <div class="auth-logo-icon"><i class="fas fa-cloud"></i></div>
+            <span class="auth-logo-text">FileShare</span>
+        </div>
+        <h1 class="auth-title"><i class="fas fa-lock" style="color:var(--secondary);font-size:19px;vertical-align:middle;margin-right:6px;"></i>Admin Login</h1>
+        <p class="auth-sub">Sign in with your Firebase admin account</p>
+        <form onsubmit="loginAdmin(event)">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="adminEmail" required placeholder="admin@example.com" autocomplete="email">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="adminPassword" required placeholder="••••••••" autocomplete="current-password">
+            </div>
+            <div class="form-btns">
+                <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;" id="loginBtn">
+                    <span><i class="fas fa-sign-in-alt"></i> Sign In</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Admin Shell -->
+<div class="admin-shell" id="adminShell">
+    <button class="mobile-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="admin.html" class="logo">
+                <div class="logo-icon"><i class="fas fa-cog"></i></div>
+                <div>
+                    <div class="logo-text">Dashboard</div>
+                    <div class="logo-sub" id="sidebarSub">FileShare Admin</div>
+                </div>
+            </a>
+        </div>
+        <nav class="nav">
+            <button class="nav-btn active" onclick="showSection('dashboard')"><i class="fas fa-home"></i><span>Home</span></button>
+            <button class="nav-btn" onclick="showSection('files')"><i class="fas fa-file-alt"></i><span>Files</span></button>
+            <button class="nav-btn" onclick="showSection('add')"><i class="fas fa-plus-circle"></i><span>Add File</span></button>
+            <button class="nav-btn" onclick="showSection('ads')"><i class="fas fa-ad"></i><span>Ads</span></button>
+            <button class="nav-btn" onclick="showSection('code')"><i class="fas fa-code"></i><span>Custom Code</span></button>
+            <button class="nav-btn" onclick="showSection('customization')"><i class="fas fa-paint-brush"></i><span>Customization</span></button>
+            <button class="nav-btn" onclick="showSection('settings')"><i class="fas fa-cog"></i><span>Settings</span></button>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="index.html" class="view-link" target="_blank"><span><i class="fas fa-external-link-alt"></i> View Site</span></a>
+            <button class="logout-btn" onclick="logoutAdmin()"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
+        </div>
+    </div>
+
+    <main class="main">
+
+        <!-- DASHBOARD -->
+        <section class="section active" id="dashboard-section">
+            <h1 class="page-title"><i class="fas fa-th-large"></i> Dashboard</h1>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon purple"><i class="fas fa-file-alt"></i></div>
+                    <div><div class="stat-num" id="totalFiles">0</div><div class="stat-label">Total Files</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green"><i class="fas fa-download"></i></div>
+                    <div><div class="stat-num" id="totalDownloads">0</div><div class="stat-label">Total Downloads</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange"><i class="fas fa-hdd"></i></div>
+                    <div><div class="stat-num" id="totalSize">0 B</div><div class="stat-label">Total Size</div></div>
+                </div>
+            </div>
+            <div class="form-card">
+                <h3 class="form-title"><i class="fas fa-bolt"></i> Quick Add</h3>
+                <div class="info-box">
+                    <h4><i class="fas fa-lightbulb"></i> Supported Sources</h4>
+                    <ul>
+                        <li><i class="fas fa-check"></i> Dropbox — Upload &amp; share link</li>
+                        <li><i class="fas fa-check"></i> Google Drive — "Anyone with the link" sharing URL</li>
+                        <li><i class="fas fa-check"></i> Any direct download URL</li>
+                    </ul>
+                </div>
+                <form onsubmit="quickAdd(event)">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>File Name *</label>
+                            <input type="text" id="quickName" required placeholder="e.g. Photoshop 2024">
+                        </div>
+                        <div class="form-group">
+                            <label>Download URL *</label>
+                            <input type="url" id="quickUrl" required placeholder="https://dropbox.com/s/...">
+                        </div>
+                    </div>
+                    <div class="form-btns">
+                        <button type="submit" class="btn btn-primary"><span><i class="fas fa-plus"></i> Add File</span></button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- FILES -->
+        <section class="section" id="files-section">
+            <div class="section-header">
+                <h1 class="page-title"><i class="fas fa-folder-open"></i> File Manager</h1>
+                <button class="btn btn-primary" onclick="showSectionFresh('add')"><span><i class="fas fa-plus"></i> Add File</span></button>
+            </div>
+            <div class="files-table">
+                <div class="table-toolbar">
+                    <input type="text" class="search-input" id="fileSearch" placeholder="Search files..." oninput="filterFiles()">
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>File Name</th>
+                                <th>Category</th>
+                                <th>Size</th>
+                                <th>Downloads</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="filesList"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ADD / EDIT -->
+        <section class="section" id="add-section">
+            <h1 class="page-title" id="formTitle"><i class="fas fa-plus-circle"></i> Add New File</h1>
+            <div class="form-card">
+                <form onsubmit="saveFile(event)">
+                    <input type="hidden" id="editId">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>File Name *</label>
+                            <input type="text" id="fileName" required placeholder="Full file name">
+                        </div>
+                        <div class="form-group">
+                            <label>Category *</label>
+                            <select id="fileCat" required>
+                                <option value="">Select category</option>
+                                <option value="Software">Software</option>
+                                <option value="Games">Games</option>
+                                <option value="Books">Books</option>
+                                <option value="Video">Video</option>
+                                <option value="Images">Images</option>
+                                <option value="Audio">Audio</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>File Size (bytes)</label>
+                            <input type="number" id="fileSize" min="0" placeholder="e.g. 1048576 = 1 MB">
+                            <p class="form-tip">1 MB = 1,048,576 | 1 GB = 1,073,741,824</p>
+                        </div>
+                        <div class="form-group">
+                            <label>Download URL *</label>
+                            <input type="url" id="fileUrl" required placeholder="https://dropbox.com/s/...">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>File Description (optional)</label>
+                        <textarea id="fileDesc" placeholder="Short description..."></textarea>
+                    </div>
+                    <div class="form-btns">
+                        <button type="submit" class="btn btn-primary"><span><i class="fas fa-save"></i> Save</span></button>
+                        <button type="button" class="btn btn-secondary" onclick="cancelEdit()"><i class="fas fa-times"></i> Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ADS -->
+        <section class="section" id="ads-section">
+            <h1 class="page-title"><i class="fas fa-ad"></i> Ad Settings</h1>
+            <div class="form-card">
+                <h3 class="form-title"><i class="fas fa-window-maximize"></i> Popup Ad</h3>
+                <div class="info-box">
+                    <h4><i class="fas fa-info-circle"></i> How it works</h4>
+                    <ul>
+                        <li><i class="fas fa-check"></i> User clicks "Download File" on the get page</li>
+                        <li><i class="fas fa-check"></i> First click opens your ad URL in a new tab</li>
+                        <li><i class="fas fa-check"></i> A countdown timer starts on the download page</li>
+                        <li><i class="fas fa-check"></i> After the delay, the real download link unlocks</li>
+                    </ul>
+                </div>
+                <form onsubmit="saveAds(event)">
+                    <div class="toggle-row" style="margin-bottom:20px;">
+                        <div class="toggle-label">
+                            <h4>Enable Popup Ad</h4>
+                            <p>Show an ad when users click the download button.</p>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="adsEnabled">
+                            <div class="toggle-track"></div>
+                        </label>
+                    </div>
+                    <div id="adsFields">
+                        <div class="form-group">
+                            <label>Ad URL *</label>
+                            <input type="url" id="adUrl" placeholder="https://your-ad-network.com/...">
+                            <p class="form-tip">The URL that will open in a new tab when the user first clicks download.</p>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Countdown Delay (seconds)</label>
+                                <input type="number" id="adDelay" min="1" max="60" value="7" placeholder="7">
+                                <p class="form-tip">How long until download unlocks after the ad opens.</p>
+                            </div>
+                            <div class="form-group">
+                                <label>Countdown Message</label>
+                                <input type="text" id="adMessage" placeholder="Ad opened in new tab, download available in {s}s" value="Ad opened in new tab. Download available in {s}s">
+                                <p class="form-tip">Use {s} as a placeholder for the remaining seconds.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-btns">
+                        <button type="submit" class="btn btn-primary"><span><i class="fas fa-save"></i> Save Ad Settings</span></button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- CODE -->
+        <section class="section" id="code-section">
+            <h1 class="page-title"><i class="fas fa-code"></i> Custom Code</h1>
+            <div class="form-card">
+                <h3 class="form-title"><i class="fab fa-google"></i> Google Analytics</h3>
+                <div class="form-group">
+                    <label>GA4 Measurement ID</label>
+                    <input type="text" id="gaId" placeholder="G-XXXXXXXXXX">
+                    <p class="form-tip">Find this in Google Analytics → Admin → Data Streams → Web stream → Measurement ID</p>
+                </div>
+                <div class="form-btns">
+                    <button type="button" class="btn btn-primary" onclick="saveCode()"><span><i class="fas fa-save"></i> Save All Code Settings</span></button>
+                </div>
+            </div>
+            <div class="form-card">
+                <h3 class="form-title"><i class="fas fa-paragraph"></i> Head Code</h3>
+                <div class="form-group">
+                    <label>Code injected before &lt;/head&gt;</label>
+                    <textarea id="headCode" rows="7" placeholder="<!-- Google Tag, Meta tags, custom CSS links, etc. -->"></textarea>
+                    <p class="code-hint"><i class="fas fa-info-circle"></i> Supports all HTML tags: &lt;script&gt;, &lt;link&gt;, &lt;meta&gt;, etc.</p>
+                </div>
+            </div>
+            <div class="form-card">
+                <h3 class="form-title"><i class="fas fa-terminal"></i> Body Code</h3>
+                <div class="form-group">
+                    <label>Code injected before &lt;/body&gt;</label>
+                    <textarea id="bodyCode" rows="7" placeholder="<!-- Chat widgets, custom JS, analytics events, etc. -->"></textarea>
+                    <p class="code-hint"><i class="fas fa-info-circle"></i> Supports all HTML tags. Runs after page content loads.</p>
+                </div>
+                <div class="form-btns">
+                    <button type="button" class="btn btn-primary" onclick="saveCode()"><span><i class="fas fa-save"></i> Save All Code Settings</span></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CUSTOMIZATION -->
+        <section class="section" id="customization-section">
+            <h1 class="page-title"><i class="fas fa-paint-brush"></i> Customization</h1>
+
+            <!-- Social & Branding -->
+            <div class="form-card">
+                <h3 class="form-title"><i class="fas fa-share-alt"></i> Social Media Links</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label><i class="fab fa-telegram-plane" style="color:#29b6f6"></i> Telegram URL</label>
+                        <input type="url" id="socialTelegram" placeholder="https://t.me/yourchannel">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fab fa-twitter" style="color:#1da1f2"></i> Twitter / X URL</label>
+                        <input type="url" id="socialTwitter" placeholder="https://twitter.com/yourhandle">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fab fa-instagram" style="color:#e1306c"></i> Instagram URL</label>
+                        <input type="url" id="socialInstagram" placeholder="https://instagram.com/yourhandle">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fab fa-youtube" style="color:#ff0000"></i> YouTube URL</label>
+                        <input type="url" id="socialYoutube" placeholder="https://youtube.com/yourchannel">
+                    </div>
+                </div>
+                <div class="form-btns">
+                    <button type="button" class="btn btn-primary" onclick="saveCustomization()"><span><i class="fas fa-save"></i> Save Customization</span></button>
+                </div>
+            </div>
+
+            <!-- Branding -->
+            <div class="form-card">
+                <h3 class="form-title"><i class="fas fa-heading"></i> Site Branding</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Logo Icon (FontAwesome class)</label>
+                        <input type="text" id="logoIcon" placeholder="fa-cloud">
+                        <p class="form-tip">Example: fa-cloud, fa-download, fa-folder — see fontawesome.com/icons</p>
+                    </div>
+                    <div class="form-group">
+                        <label>Hero Subtitle</label>
+                        <input type="text" id="heroSubtitle" placeholder="The fastest way to download files">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Footer Text</label>
+                    <input type="text" id="footerText" placeholder="All rights reserved.">
+                </div>
+                <div class="form-btns">
+                    <button type="button" class="btn btn-primary" onclick="saveCustomization()"><span><i class="fas fa-save"></i> Save Branding</span></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="section" id="settings-section">
+            <h1 class="page-title"><i class="fas fa-cog"></i> Settings</h1>
+            <div class="form-card">
+                <h3 class="form-title"><i class="fas fa-globe"></i> Site Name</h3>
+                <form onsubmit="saveSettings(event)">
+                    <div class="form-group">
+                        <label>Site Name</label>
+                        <input type="text" id="siteName" placeholder="FileShare">
+                    </div>
+                    <div class="form-btns">
+                        <button type="submit" class="btn btn-primary"><span><i class="fas fa-save"></i> Save</span></button>
+                    </div>
+                </form>
+            </div>
+            <div class="form-card">
+                <h3 class="form-title"><i class="fas fa-shield-alt"></i> Content Protection</h3>
+                <div class="toggle-row">
+                    <div class="toggle-label">
+                        <h4>Disable Right-Click &amp; F12</h4>
+                        <p>Prevents visitors from right-clicking (context menu) or pressing F12 / Ctrl+Shift+I to open DevTools on all public pages.</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="protectionEnabled">
+                        <div class="toggle-track"></div>
+                    </label>
+                </div>
+                <div class="form-btns" style="margin-top:16px;">
+                    <button type="button" class="btn btn-primary" onclick="saveProtection()"><span><i class="fas fa-save"></i> Save</span></button>
+                </div>
+            </div>
+            <div class="form-card">
+                <h3 class="form-title"><i class="fas fa-ban"></i> AdBlock Widget</h3>
+                <div class="toggle-row">
+                    <div class="toggle-label">
+                        <h4>Enable AdBlock Detection</h4>
+                        <p>On the download details page, users with an active ad blocker will see a "Please disable AdBlock to continue" message instead of the download button.</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="adblockEnabled">
+                        <div class="toggle-track"></div>
+                    </label>
+                </div>
+                <div class="form-btns" style="margin-top:16px;">
+                    <button type="button" class="btn btn-primary" onclick="saveAdblockSetting()"><span><i class="fas fa-save"></i> Save</span></button>
+                </div>
+            </div>
+            <div class="form-card">
+                <h3 class="form-title"><i class="fas fa-link"></i> Site URL</h3>
+                <div class="copy-group">
+                    <input type="text" id="siteUrl" readonly>
+                    <button class="copy-btn" onclick="copyUrl()"><i class="fas fa-copy"></i></button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div><!-- end admin-shell -->
+
+<!-- Delete Modal -->
+<div class="modal" id="deleteModal">
+    <div class="modal-content">
+        <h3 class="modal-title"><i class="fas fa-trash" style="color:var(--danger);"></i> Confirm Deletion</h3>
+        <p class="modal-body">Are you sure you want to delete this file? This action cannot be undone.</p>
+        <p style="font-size:14px;margin-bottom:18px;color:var(--warning);font-weight:600;" id="deleteName"></p>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+            <button class="btn btn-danger" onclick="confirmDelete()"><i class="fas fa-trash"></i> Delete</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"><i class="fas fa-check-circle"></i><span></span></div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyC_Z4YUsQSgIFdACc8VI2qktfHdl6yYRHw",
+        authDomain: "streaming-19ffd.firebaseapp.com",
+        databaseURL: "https://streaming-19ffd-default-rtdb.firebaseio.com",
+        projectId: "streaming-19ffd",
+        storageBucket: "streaming-19ffd.firebasestorage.app"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db   = firebase.database();
+    const settingsRef = db.ref('settings');
+    const filesRef    = db.ref('files');
+
+    let files = [], deleteId = null, listenersStarted = false;
+    let isEditing = false;
+
+    document.getElementById('siteUrl').value = location.href.replace('admin.html','index.html');
+
+    // Force sign-out so login always appears on page open
+    auth.signOut().catch(() => {});
+
+    auth.onAuthStateChanged(user => {
+        if (user) { setAdminVisible(true);  startListeners(); }
+        else       { setAdminVisible(false); stopListeners();  }
+    });
+
+    function startListeners() {
+        if (listenersStarted) return;
+        listenersStarted = true;
+        settingsRef.on('value', snap => {
+            const s = snap.val() || {};
+            document.getElementById('siteName').value       = s.siteName   || '';
+            document.getElementById('sidebarSub').textContent = (s.siteName || 'FileShare') + ' Admin';
+            // Ads
+            if (s.ads) {
+                document.getElementById('adsEnabled').checked  = !!s.ads.enabled;
+                document.getElementById('adUrl').value         = s.ads.url     || '';
+                document.getElementById('adDelay').value       = s.ads.delay   || 7;
+                document.getElementById('adMessage').value     = s.ads.message || 'Ad opened in new tab. Download available in {s}s';
+            }
+            // AdBlock
+            document.getElementById('adblockEnabled').checked = !!(s.adblock && s.adblock.enabled);
+            // Protection
+            document.getElementById('protectionEnabled').checked = !!(s.protection && s.protection.enabled);
+            // Customization
+            if (s.customization) {
+                const c = s.customization;
+                document.getElementById('socialTelegram').value  = c.telegram  || '';
+                document.getElementById('socialTwitter').value   = c.twitter   || '';
+                document.getElementById('socialInstagram').value = c.instagram || '';
+                document.getElementById('socialYoutube').value   = c.youtube   || '';
+                document.getElementById('logoIcon').value        = c.logoIcon  || '';
+                document.getElementById('heroSubtitle').value   = c.heroSubtitle || '';
+                document.getElementById('footerText').value     = c.footerText   || '';
+            }
+            // Code
+            if (s.code) {
+                document.getElementById('gaId').value      = s.code.analytics || '';
+                document.getElementById('headCode').value  = s.code.head      || '';
+                document.getElementById('bodyCode').value  = s.code.body      || '';
+            }
+        });
+        filesRef.on('value', snap => {
+            const data = snap.val();
+            files = data ? Object.keys(data).map(k => ({ id: k, ...data[k] })) : [];
+            updateStats();
+            renderFiles();
+        });
+    }
+
+    function stopListeners() {
+        settingsRef.off(); filesRef.off();
+        listenersStarted = false; files = [];
+        renderFiles(); updateStats();
+    }
+
+    function setAdminVisible(v) {
+        document.getElementById('authScreen').style.display   = v ? 'none'  : 'flex';
+        document.getElementById('adminShell').style.display   = v ? 'block' : 'none';
+    }
+
+    function ensureAuth() {
+        if (!auth.currentUser) { setAdminVisible(false); showToast('Please sign in first', true); return false; }
+        return true;
+    }
+
+    /* ── Login ── */
+    function loginAdmin(e) {
+        e.preventDefault();
+        const btn = document.getElementById('loginBtn');
+        btn.querySelector('span').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in...';
+        btn.disabled = true;
+        auth.signInWithEmailAndPassword(
+            document.getElementById('adminEmail').value.trim(),
+            document.getElementById('adminPassword').value
+        ).then(() => {
+            document.getElementById('adminPassword').value = '';
+            showToast('Signed in successfully');
+        }).catch(err => {
+            let msg = 'Invalid email or password';
+            if (err.code === 'auth/too-many-requests') msg = 'Too many attempts. Try later.';
+            showToast(msg, true);
+        }).finally(() => {
+            btn.querySelector('span').innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
+            btn.disabled = false;
+        });
+    }
+
+    function logoutAdmin() {
+        auth.signOut().then(() => showToast('Signed out'));
+    }
+
+    /* ── Sidebar ── */
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('sidebarOverlay').classList.toggle('show');
+    }
+    function closeSidebar() {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebarOverlay').classList.remove('show');
+    }
+
+    /* ── Sections ── */
+    function showSection(name) {
+        if (!ensureAuth()) return;
+        _activate(name);
+        if (name === 'add' && !isEditing) resetForm();
+        closeSidebar();
+    }
+    function showSectionFresh(name) {
+        if (!ensureAuth()) return;
+        isEditing = false; resetForm(); _activate(name); closeSidebar();
+    }
+    function _activate(name) {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        const b = document.querySelector(`.nav-btn[onclick="showSection('${name}')"]`);
+        if (b) b.classList.add('active');
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(name + '-section').classList.add('active');
+    }
+
+    /* ── Stats ── */
+    function updateStats() {
+        document.getElementById('totalFiles').textContent     = files.length;
+        document.getElementById('totalDownloads').textContent = formatNum(files.reduce((s,f)=>s+(f.downloads||0),0));
+        document.getElementById('totalSize').textContent      = formatSize(files.reduce((s,f)=>s+(f.size||0),0));
+    }
+
+    /* ── File list ── */
+    function filterFiles() { renderFiles(document.getElementById('fileSearch').value.toLowerCase()); }
+
+    function renderFiles(q='') {
+        const tbody = document.getElementById('filesList');
+        let list = q ? files.filter(f=>(f.name||'').toLowerCase().includes(q)||(f.category||'').toLowerCase().includes(q)) : files;
+        if (!list.length) {
+            tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="fas fa-folder-open"></i><h3>${q?'No results':'No files yet'}</h3><p>${q?'Try a different search':'Add files to get started'}</p></div></td></tr>`;
+            return;
+        }
+        list = [...list].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+        tbody.innerHTML = list.map(f => {
+            const sid = encodeURIComponent(f.id||'');
+            const n   = escHtml(f.name||'Unnamed');
+            const cat = escHtml(normalCat(f.category||'Other'));
+            return `<tr>
+                <td><div class="file-name-cell"><div class="file-icon-sm"><i class="fas fa-file"></i></div><span>${n}</span></div></td>
+                <td><span class="badge">${cat}</span></td>
+                <td>${formatSize(f.size||0)}</td>
+                <td>${formatNum(f.downloads||0)}</td>
+                <td>${f.createdAt?new Date(f.createdAt).toLocaleDateString('en-US'):'--'}</td>
+                <td><div class="actions">
+                    <button class="btn btn-sm btn-secondary" onclick="copyLink('${sid}')" title="Copy link"><i class="fas fa-link"></i></button>
+                    <button class="btn btn-sm btn-primary"   onclick="editFile('${sid}')" title="Edit"><i class="fas fa-edit"></i></button>
+                    <button class="btn btn-sm btn-danger"    onclick="deleteFile('${sid}')" title="Delete"><i class="fas fa-trash"></i></button>
+                </div></td>
+            </tr>`;
+        }).join('');
+    }
+
+    /* ── Quick Add ── */
+    function quickAdd(e) {
+        e.preventDefault(); if (!ensureAuth()) return;
+        const name = document.getElementById('quickName').value.trim();
+        const url  = document.getElementById('quickUrl').value.trim();
+        if (!name||!url) { showToast('Please fill in all fields', true); return; }
+        db.ref('files').push({ name, url, category:'Other', size:0, downloads:0, createdAt:Date.now() })
+            .then(() => { showToast('File added'); document.getElementById('quickName').value=''; document.getElementById('quickUrl').value=''; })
+            .catch(e => showToast('Error: '+e.message, true));
+    }
+
+    /* ── Save/Edit/Delete File ── */
+    function saveFile(e) {
+        e.preventDefault(); if (!ensureAuth()) return;
+        const id = document.getElementById('editId').value;
+        const data = {
+            name:        document.getElementById('fileName').value.trim(),
+            category:    normalCat(document.getElementById('fileCat').value),
+            size:        parseInt(document.getElementById('fileSize').value)||0,
+            url:         document.getElementById('fileUrl').value.trim(),
+            description: document.getElementById('fileDesc').value.trim()
+        };
+        if (id) {
+            db.ref('files/'+id).update(data)
+                .then(() => { showToast('File updated'); isEditing=false; resetForm(); showSection('files'); })
+                .catch(err => showToast('Error: '+err.message, true));
+        } else {
+            data.createdAt = Date.now(); data.downloads = 0;
+            db.ref('files').push(data)
+                .then(() => { showToast('File added'); resetForm(); })
+                .catch(err => showToast('Error: '+err.message, true));
+        }
+    }
+
+    function editFile(eid) {
+        if (!ensureAuth()) return;
+        const id = decodeURIComponent(eid);
+        const f  = files.find(x=>x.id===id); if (!f) return;
+        isEditing = true;
+        document.getElementById('formTitle').innerHTML = '<i class="fas fa-edit"></i> Edit File';
+        document.getElementById('editId').value   = id;
+        document.getElementById('fileName').value = f.name||'';
+        document.getElementById('fileCat').value  = normalCat(f.category||'Other');
+        document.getElementById('fileSize').value = f.size||'';
+        document.getElementById('fileUrl').value  = f.url||'';
+        document.getElementById('fileDesc').value = f.description||'';
+        _activate('add'); closeSidebar();
+    }
+
+    function deleteFile(eid) {
+        if (!ensureAuth()) return;
+        const id = decodeURIComponent(eid);
+        const f  = files.find(x=>x.id===id); if (!f) return;
+        deleteId = id;
+        document.getElementById('deleteName').textContent = f.name;
+        document.getElementById('deleteModal').classList.add('show');
+    }
+
+    function confirmDelete() {
+        if (!ensureAuth()||!deleteId) return;
+        db.ref('files/'+deleteId).remove().then(()=>{ showToast('File deleted'); closeModal(); }).catch(e=>showToast('Error: '+e.message,true));
+    }
+
+    function closeModal() { document.getElementById('deleteModal').classList.remove('show'); deleteId=null; }
+    function cancelEdit() { isEditing=false; resetForm(); showSection('files'); }
+
+    function resetForm() {
+        document.getElementById('formTitle').innerHTML = '<i class="fas fa-plus-circle"></i> Add New File';
+        ['editId','fileName','fileCat','fileSize','fileUrl','fileDesc'].forEach(id=>{ document.getElementById(id).value=''; });
+    }
+
+    /* ── Ad Settings ── */
+    function saveAds(e) {
+        e.preventDefault(); if (!ensureAuth()) return;
+        const data = {
+            enabled: document.getElementById('adsEnabled').checked,
+            url:     document.getElementById('adUrl').value.trim(),
+            delay:   parseInt(document.getElementById('adDelay').value)||7,
+            message: document.getElementById('adMessage').value.trim() || 'Ad opened in new tab. Download available in {s}s'
+        };
+        db.ref('settings/ads').set(data)
+            .then(()=>showToast('Ad settings saved'))
+            .catch(e=>showToast('Error: '+e.message,true));
+    }
+
+    /* ── AdBlock Toggle ── */
+    function saveAdblockSetting() {
+        if (!ensureAuth()) return;
+        db.ref('settings/adblock').set({ enabled: document.getElementById('adblockEnabled').checked })
+            .then(()=>showToast('AdBlock setting saved'))
+            .catch(e=>showToast('Error: '+e.message,true));
+    }
+
+    /* ── Content Protection ── */
+    function saveProtection() {
+        if (!ensureAuth()) return;
+        db.ref('settings/protection').set({ enabled: document.getElementById('protectionEnabled').checked })
+            .then(()=>showToast('Protection setting saved'))
+            .catch(e=>showToast('Error: '+e.message,true));
+    }
+
+    /* ── Site Customization ── */
+    function saveCustomization() {
+        if (!ensureAuth()) return;
+        const data = {
+            telegram:    document.getElementById('socialTelegram').value.trim(),
+            twitter:     document.getElementById('socialTwitter').value.trim(),
+            instagram:   document.getElementById('socialInstagram').value.trim(),
+            youtube:     document.getElementById('socialYoutube').value.trim(),
+            logoIcon:    document.getElementById('logoIcon').value.trim(),
+            heroSubtitle:document.getElementById('heroSubtitle').value.trim(),
+            footerText:  document.getElementById('footerText').value.trim()
+        };
+        db.ref('settings/customization').set(data)
+            .then(()=>showToast('Customization saved'))
+            .catch(e=>showToast('Error: '+e.message,true));
+    }
+
+    /* ── Custom Code ── */
+    function saveCode() {
+        if (!ensureAuth()) return;
+        const data = {
+            analytics: document.getElementById('gaId').value.trim(),
+            head:      document.getElementById('headCode').value,
+            body:      document.getElementById('bodyCode').value
+        };
+        db.ref('settings/code').set(data)
+            .then(()=>showToast('Code settings saved'))
+            .catch(e=>showToast('Error: '+e.message,true));
+    }
+
+    /* ── Site Settings ── */
+    function saveSettings(e) {
+        e.preventDefault(); if (!ensureAuth()) return;
+        db.ref('settings/siteName').set(document.getElementById('siteName').value.trim())
+            .then(()=>showToast('Settings saved'))
+            .catch(e=>showToast('Error: '+e.message,true));
+    }
+
+    /* ── Copy (with is.gd shortener) ── */
+    function copyLink(eid) {
+        if (!ensureAuth()) return;
+        const id      = decodeURIComponent(eid);
+        const longUrl = location.href.replace('admin.html','download.html?id=') + encodeURIComponent(id);
+        showToast('Shortening link...');
+        const api = 'https://is.gd/create.php?format=json&url=' + encodeURIComponent(longUrl);
+        fetch(api)
+            .then(r => r.json())
+            .then(data => {
+                const short = data.shorturl || longUrl;
+                navigator.clipboard.writeText(short)
+                    .then(()  => showToast('Link copied: ' + short))
+                    .catch(() => showToast('Copy failed', true));
+            })
+            .catch(() => {
+                // Fallback: copy long URL if API unavailable
+                navigator.clipboard.writeText(longUrl)
+                    .then(()  => showToast('Link copied (not shortened)'))
+                    .catch(() => showToast('Copy failed', true));
+            });
+    }
+    function copyUrl() {
+        if (!ensureAuth()) return;
+        navigator.clipboard.writeText(document.getElementById('siteUrl').value).then(()=>showToast('Link copied')).catch(()=>showToast('Copy failed',true));
+    }
+
+    /* ── Toast ── */
+    function showToast(msg, isError=false) {
+        const t = document.getElementById('toast');
+        t.querySelector('span').textContent = msg;
+        t.className = 'toast show' + (isError?' error':'');
+        t.querySelector('i').className = isError ? 'fas fa-exclamation-circle' : 'fas fa-check-circle';
+        setTimeout(()=>t.classList.remove('show'), 3000);
+    }
+
+    /* ── Helpers ── */
+    function normalCat(c) {
+        const m = {'Software':'Software','Games':'Games','Books':'Books','Video':'Video','Images':'Images','Audio':'Audio','Other':'Other'};
+        return m[c]||'Other';
+    }
+    function escHtml(v) {
+        return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function formatNum(n) {
+        if(n>=1e6) return (n/1e6).toFixed(1)+'M';
+        if(n>=1e3) return (n/1e3).toFixed(1)+'K';
+        return String(n);
+    }
+    function formatSize(b) {
+        if(!b) return '0 B';
+        const sz=['B','KB','MB','GB'],i=Math.floor(Math.log(b)/Math.log(1024));
+        return parseFloat((b/Math.pow(1024,i)).toFixed(2))+' '+sz[i];
+    }
+
+    document.getElementById('deleteModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeModal(); });
+</script>
+</body>
+</html>

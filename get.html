@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Download – FileShare</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary:#A520E4; --secondary:#00E0B8;
+            --gradient:linear-gradient(135deg,var(--primary) 0%,var(--secondary) 100%);
+            --bg-dark:#07071A; --bg-card:#0E0E28;
+            --text:#F7F5FF; --text2:rgba(248,244,255,.65);
+            --text3:rgba(248,244,255,.35); --border:rgba(255,255,255,.08);
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Cairo',sans-serif;background:var(--bg-dark);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+        body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(165,32,228,.1) 0%,transparent 50%);pointer-events:none;z-index:0;}
+
+        /* Header */
+        .header{padding:14px 0;background:rgba(7,7,26,.95);border-bottom:1px solid var(--border);backdrop-filter:blur(20px);}
+        .header-inner{max-width:600px;margin:0 auto;padding:0 20px;display:flex;justify-content:space-between;align-items:center;}
+        .logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+        .logo-icon{width:36px;height:36px;background:var(--gradient);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;}
+        .logo-text{font-size:18px;font-weight:800;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .nav-link{color:var(--text2);text-decoration:none;font-size:14px;display:flex;align-items:center;gap:6px;transition:color .3s;}
+        .nav-link:hover{color:var(--secondary);}
+
+        /* Main */
+        .main{flex:1;display:flex;align-items:center;justify-content:center;padding:30px 20px;}
+
+        /* Download Card */
+        .download-card{
+            width:min(100%,460px);background:var(--bg-card);border:1px solid var(--border);border-radius:22px;overflow:hidden;margin:0 auto;
+            box-shadow:0 0 0 1px var(--border),0 30px 80px rgba(0,0,0,.5),0 0 50px rgba(165,32,228,.08);
+        }
+        .card-header{
+            background:linear-gradient(180deg,rgba(165,32,228,.07) 0%,transparent 100%);
+            border-bottom:1px solid var(--border);
+            padding:32px 24px 28px;text-align:center;position:relative;
+        }
+        .card-header::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--gradient);}
+        .card-header::after{
+            content:'';position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);
+            width:220px;height:60px;
+            background:radial-gradient(ellipse,rgba(165,32,228,.12) 0%,transparent 70%);
+            pointer-events:none;
+        }
+        .header-content{position:relative;z-index:1;}
+        .card-header h1{font-size:20px;font-weight:700;margin-bottom:6px;}
+        .card-header p{font-size:13px;color:var(--text2);}
+
+        /* Steps */
+        .steps{display:flex;justify-content:center;gap:8px;margin-bottom:24px;}
+        .step{width:10px;height:10px;border-radius:50%;background:var(--border);transition:all .3s;}
+        .step.active{background:var(--gradient);width:30px;border-radius:5px;}
+        .step.done{background:var(--secondary);}
+
+        /* Card body */
+        .card-body{padding:28px 24px;text-align:center;}
+        .file-info{display:flex;align-items:center;justify-content:center;gap:14px;padding:15px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:14px;margin-bottom:22px;}
+        .file-icon{width:50px;height:50px;background:rgba(165,32,228,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--primary);flex-shrink:0;}
+        .file-details{text-align:left;}
+        .file-name{font-size:15px;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;}
+        .file-size{font-size:12px;color:var(--text2);}
+
+        /* Ready msg */
+        .ready-msg{background:rgba(0,224,184,.1);border:1px solid rgba(0,224,184,.25);padding:13px;border-radius:12px;margin-bottom:18px;color:var(--secondary);font-size:14px;display:flex;align-items:center;justify-content:center;gap:10px;}
+
+        /* Ad countdown message */
+        .ad-msg{margin-bottom:16px;padding:13px;border-radius:12px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#fbbf24;font-size:13px;font-weight:500;display:none;}
+        .ad-msg i{margin-right:6px;}
+
+        /* Countdown Ring */
+        .countdown-wrap{display:flex;flex-direction:column;align-items:center;margin-bottom:18px;}
+        .countdown-ring-wrap{position:relative;width:80px;height:80px;margin-bottom:8px;}
+        .countdown-ring-wrap svg{transform:rotate(-90deg);}
+        .ring-bg{fill:none;stroke:rgba(255,255,255,.07);stroke-width:6;}
+        .ring-fill{fill:none;stroke:url(#rg);stroke-width:6;stroke-linecap:round;stroke-dasharray:220;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear;}
+        .countdown-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;background:var(--gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+        .countdown-label{font-size:12px;color:var(--text2);}
+
+        /* Download button */
+        .download-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:18px;background:var(--gradient);color:#fff;font-size:17px;font-weight:700;border:none;border-radius:14px;cursor:pointer;text-decoration:none;position:relative;overflow:hidden;transition:all .3s;font-family:inherit;}
+        .download-btn.disabled{opacity:.4;pointer-events:none;cursor:not-allowed;}
+        .download-btn::before{content:'';position:absolute;inset:2px;background:var(--bg-dark);border-radius:12px;transition:opacity .3s;}
+        .download-btn span{position:relative;z-index:1;}
+        .download-btn:not(.disabled):hover::before{opacity:0;}
+        .download-btn:not(.disabled):hover{transform:translateY(-2px);box-shadow:0 15px 40px rgba(165,32,228,.4);}
+
+
+        .error-state{text-align:center;padding:60px 30px;}
+        .error-state i{font-size:50px;color:#ef4444;margin-bottom:20px;display:block;}
+        .error-state h2{font-size:20px;margin-bottom:12px;}
+        .error-state p{color:var(--text2);margin-bottom:20px;font-size:14px;}
+        .error-state a{display:inline-flex;align-items:center;gap:8px;padding:12px 25px;background:var(--gradient);color:#fff;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px;}
+        .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px;}
+        .spinner{width:45px;height:45px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite;}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .loading p{margin-top:15px;color:var(--text2);font-size:14px;}
+
+        .footer{text-align:center;padding:14px;color:var(--text3);font-size:12px;border-top:1px solid var(--border);}
+
+        @media(max-width:480px){
+            .main{padding:20px 14px;}
+            .card-body{padding:24px 18px;}
+            .file-name{max-width:170px;}
+        }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div class="header-inner">
+        <a href="index.html" class="logo">
+            <div class="logo-icon"><i class="fas fa-cloud"></i></div>
+            <span class="logo-text" id="siteName">FileShare</span>
+        </a>
+        <a href="index.html" class="nav-link"><i class="fas fa-home"></i> Home</a>
+    </div>
+</header>
+
+<main class="main">
+    <!-- Loading -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Preparing your download...</p>
+    </div>
+
+    <!-- Error -->
+    <div class="error-state" id="error" style="display:none;">
+        <i class="fas fa-exclamation-triangle"></i>
+        <h2>Download Error</h2>
+        <p>The file does not exist or the download link is invalid.</p>
+        <a href="index.html"><i class="fas fa-arrow-left"></i> Back</a>
+    </div>
+
+    <!-- Download Card -->
+    <div class="download-card" id="card" style="display:none;">
+        <div class="card-header">
+            <div class="header-content">
+                <h1>Your download is ready</h1>
+                <p>Click the button below to start</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="steps">
+                <div class="step done"></div>
+                <div class="step done"></div>
+                <div class="step active"></div>
+            </div>
+
+            <div class="file-info">
+                <div class="file-icon" id="fileIcon"><i class="fas fa-file"></i></div>
+                <div class="file-details">
+                    <div class="file-name" id="fileName">File</div>
+                    <div class="file-size" id="fileSize">Size: --</div>
+                </div>
+            </div>
+
+            <div class="ready-msg">
+                <i class="fas fa-check-circle"></i>
+                <span>Your file is ready to download!</span>
+            </div>
+
+            <!-- Ad message (shown when popup ad fires) -->
+            <div class="ad-msg" id="adMsg"></div>
+
+            <!-- Countdown ring -->
+            <div class="countdown-wrap" id="countdownWrap" style="display:none;">
+                <div class="countdown-ring-wrap">
+                    <svg width="80" height="80" viewBox="0 0 80 80">
+                        <defs>
+                            <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" style="stop-color:#A520E4"/>
+                                <stop offset="100%" style="stop-color:#00E0B8"/>
+                            </linearGradient>
+                        </defs>
+                        <circle class="ring-bg"   cx="40" cy="40" r="35"/>
+                        <circle class="ring-fill" id="ringFill" cx="40" cy="40" r="35"/>
+                    </svg>
+                    <div class="countdown-num" id="countdownNum">7</div>
+                </div>
+                <div class="countdown-label" id="countdownLabel">seconds until download unlocks</div>
+            </div>
+
+            <a href="#" class="download-btn disabled" id="downloadBtn" target="_blank" rel="noopener">
+                <span><i class="fas fa-download"></i> Download File</span>
+            </a>
+
+
+        </div>
+    </div>
+</main>
+
+<footer class="footer">© <span id="footerYear"></span> <span id="footerSite">FileShare</span></footer>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<script>
+    document.getElementById('footerYear').textContent = new Date().getFullYear();
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyC_Z4YUsQSgIFdACc8VI2qktfHdl6yYRHw",
+        authDomain: "streaming-19ffd.firebaseapp.com",
+        databaseURL: "https://streaming-19ffd-default-rtdb.firebaseio.com",
+        projectId: "streaming-19ffd",
+        storageBucket: "streaming-19ffd.firebasestorage.app"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const urlParams = new URLSearchParams(location.search);
+    const fileId    = urlParams.get('id');
+
+    // ── Security: Require token set by download.html ──
+    if (fileId) {
+        const tokenKey = 'dlAccess_' + fileId;
+        const hasToken = sessionStorage.getItem(tokenKey) === '1';
+        if (!hasToken) {
+            // No valid token → redirect to file details page
+            location.replace('download.html?id=' + encodeURIComponent(fileId));
+        } else {
+            // Token is one-time use — clear it immediately
+            sessionStorage.removeItem(tokenKey);
+        }
+    }
+
+    let currentFile = null;
+    let currentDownloadUrl = '#';
+    let downloadCounted    = false;
+    let adsSettings        = null;
+    let countdownTimer     = null;
+    let adFired            = false;  // popup ad shown for this session?
+    const DEFAULT_SECONDS  = 7;
+
+    // ── Load settings (once) ──
+    db.ref('settings').once('value').then(snap => {
+        const s = snap.val() || {};
+        const name = s.siteName || 'FileShare';
+        document.getElementById('siteName').textContent   = name;
+        document.getElementById('footerSite').textContent = name;
+        adsSettings = s.ads || null;
+        injectCustomCode(s);
+    });
+
+    // ── Load file (once) ──
+    if (fileId) {
+        db.ref('files/' + fileId).once('value').then(snap => {
+            const f = snap.val();
+            if (f) { currentFile = f; displayDownload(f); }
+            else   showError();
+        }).catch(showError);
+    } else {
+        showError();
+    }
+
+    function displayDownload(file) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('card').style.display    = 'block';
+
+        document.getElementById('fileName').textContent = file.name || 'File';
+        document.getElementById('fileSize').textContent = 'Size: ' + fmtSize(file.size || 0);
+
+        const icon = fileIcon(file.name || '');
+        document.getElementById('fileIcon').innerHTML   = `<i class="fas ${icon}"></i>`;
+
+        let url = file.url || '#';
+        url = convertToDirectLink(url);
+        currentDownloadUrl = url;
+
+        // Start normal countdown (no ad delay first)
+        startCountdown(DEFAULT_SECONDS, false);
+
+        // Hook download button
+        document.getElementById('downloadBtn').addEventListener('click', handleDownloadClick, { once: false });
+    }
+
+    // ── Popup ad logic ──
+    function handleDownloadClick(e) {
+        // First click with ads enabled → fire popup, then re-lock
+        if (!adFired && adsSettings && adsSettings.enabled && adsSettings.url) {
+            e.preventDefault();
+            adFired = true;
+            firePopupAd();
+            return;
+        }
+        // Subsequent click (or no ads) → count and allow download
+        if (!downloadCounted && currentFile && fileId) {
+            downloadCounted = true;
+            const newCount = (currentFile.downloads || 0) + 1;
+            db.ref('files/' + fileId + '/downloads').set(newCount);
+        }
+    }
+
+    function firePopupAd() {
+        // Open ad in new tab
+        window.open(adsSettings.url, '_blank', 'noopener');
+
+        const delay   = parseInt(adsSettings.delay)   || DEFAULT_SECONDS;
+        const message = adsSettings.message || 'Ad opened in new tab. Download available in {s}s';
+
+        // Show ad message
+        const adMsg = document.getElementById('adMsg');
+        adMsg.innerHTML = `<i class="fas fa-ad"></i> ${message.replace('{s}', delay)}`;
+        adMsg.style.display = 'block';
+
+        startCountdown(delay, true, message);
+    }
+
+    function startCountdown(seconds, isAdCountdown, messageTemplate = '') {
+        if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+
+        const btn          = document.getElementById('downloadBtn');
+        const wrap         = document.getElementById('countdownWrap');
+        const numEl        = document.getElementById('countdownNum');
+        const labelEl      = document.getElementById('countdownLabel');
+        const ringFill     = document.getElementById('ringFill');
+        const adMsg        = document.getElementById('adMsg');
+        const circumference = 2 * Math.PI * 35; // r=35
+
+        ringFill.style.strokeDasharray  = circumference;
+        ringFill.style.strokeDashoffset = 0;
+
+        let remaining = seconds;
+        btn.classList.add('disabled');
+        btn.removeAttribute('href');
+        wrap.style.display = 'flex';
+        numEl.textContent  = remaining;
+
+        countdownTimer = setInterval(() => {
+            remaining--;
+            numEl.textContent = remaining;
+
+            const progress = (seconds - remaining) / seconds;
+            ringFill.style.strokeDashoffset = circumference * (1 - progress);
+
+            if (isAdCountdown && messageTemplate) {
+                adMsg.innerHTML = `<i class="fas fa-ad"></i> ${messageTemplate.replace('{s}', remaining)}`;
+            }
+
+            if (remaining <= 0) {
+                clearInterval(countdownTimer); countdownTimer = null;
+                wrap.style.display  = 'none';
+                adMsg.style.display = 'none';
+                btn.classList.remove('disabled');
+                btn.href = currentDownloadUrl;
+            }
+        }, 1000);
+    }
+
+    function convertToDirectLink(url) {
+        if (!url || url === '#') return '#';
+        // Dropbox
+        if (url.includes('dropbox.com') && !url.includes('dl.dropboxusercontent.com')) {
+            url = url.replace(/dl=0/g, 'dl=1');
+            if (!url.includes('dl=')) url += (url.includes('?') ? '&' : '?') + 'dl=1';
+            url = url.replace(/(?:www\.)?dropbox\.com/, 'dl.dropboxusercontent.com');
+        }
+        // Google Drive
+        if (url.includes('drive.google.com')) {
+            const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (m) url = 'https://drive.google.com/uc?export=download&id=' + m[1];
+        }
+        return url;
+    }
+
+    function showError() {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('error').style.display   = 'block';
+    }
+
+    function injectCustomCode(s) {
+        if (!s || !s.code) return;
+        if (s.code.analytics) {
+            const id = s.code.analytics.trim();
+            if (id) {
+                const sc = document.createElement('script');
+                sc.async = true;
+                sc.src   = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+                document.head.appendChild(sc);
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date()); gtag('config', id);
+            }
+        }
+        if (s.code.head) document.head.insertAdjacentHTML('beforeend', s.code.head);
+        if (s.code.body) document.body.insertAdjacentHTML('beforeend', s.code.body);
+    }
+
+    function fmtSize(b){if(!b)return'Unknown';const s=['B','KB','MB','GB'],i=Math.floor(Math.log(b)/Math.log(1024));return parseFloat((b/Math.pow(1024,i)).toFixed(2))+' '+s[i];}
+    function fileIcon(f){const e=(f||'').split('.').pop().toLowerCase();if(['zip','rar','7z','tar','gz'].includes(e))return'fa-file-archive';if(['pdf'].includes(e))return'fa-file-pdf';if(['jpg','jpeg','png','gif','webp','svg'].includes(e))return'fa-file-image';if(['mp4','avi','mkv','mov','wmv'].includes(e))return'fa-file-video';if(['mp3','wav','ogg','m4a','flac'].includes(e))return'fa-file-audio';if(['doc','docx','txt'].includes(e))return'fa-file-word';if(['xls','xlsx'].includes(e))return'fa-file-excel';if(['ppt','pptx'].includes(e))return'fa-file-powerpoint';return'fa-file';}
+</script>
+</body>
+</html>

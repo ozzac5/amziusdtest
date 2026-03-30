@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FileShare – Fast & Secure File Downloads</title>
+    <meta name="description" content="The fastest way to download files. Secure, direct links with zero waiting.">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta name="robots" content="index, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="FileShare – Fast &amp; Secure File Downloads">
+    <meta property="og:description" content="Direct download links. Secure, fast, no registration required.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com">
+    <style>
+        :root {
+            --primary: #A520E4;
+            --secondary: #00E0B8;
+            --gradient: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            --bg-dark: #07071A;
+            --bg-card: #0E0E28;
+            --bg-hover: #151538;
+            --text: #F7F5FF;
+            --text2: rgba(248,244,255,0.65);
+            --text3: rgba(248,244,255,0.35);
+            --border: rgba(255,255,255,0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 4px; }
+
+        /* ── Loading ── */
+        .loading-screen {
+            position: fixed; inset: 0;
+            background: var(--bg-dark);
+            display: flex; align-items: center; justify-content: center;
+            flex-direction: column; z-index: 9999;
+            transition: opacity .5s, visibility .5s;
+        }
+        .loading-screen.hide { opacity: 0; visibility: hidden; }
+        .loader { width: 48px; height: 48px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-screen p { margin-top: 16px; color: var(--text2); font-size: 15px; }
+
+        /* ── Mobile nav overlay ── */
+        .nav-mobile {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(7,7,26,.98);
+            backdrop-filter: blur(20px);
+            z-index: 200;
+            flex-direction: column; align-items: center; justify-content: center; gap: 36px;
+        }
+        .nav-mobile.open { display: flex; }
+        .nav-mobile .nm-link { color: var(--text); text-decoration: none; font-size: 24px; font-weight: 600; transition: color .3s; }
+        .nav-mobile .nm-link:hover { color: var(--secondary); }
+        .nm-close { position: absolute; top: 24px; right: 24px; background: none; border: none; color: var(--text); font-size: 26px; cursor: pointer; }
+
+        /* ── Header ── */
+        .header {
+            position: fixed; top: 0; left: 0; right: 0;
+            z-index: 100; padding: 22px 0;
+            transition: all .35s;
+        }
+        .header.scrolled {
+            background: rgba(7,7,26,.96);
+            backdrop-filter: blur(24px);
+            padding: 13px 0;
+            box-shadow: 0 4px 40px rgba(0,0,0,.4);
+            border-bottom: 1px solid var(--border);
+        }
+        .header-inner {
+            max-width: 1400px; margin: 0 auto; padding: 0 32px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+        .logo-icon {
+            width: 46px; height: 46px;
+            background: var(--gradient);
+            border-radius: 13px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; color: #fff;
+            box-shadow: 0 8px 28px rgba(165,32,228,.4);
+        }
+        .logo-text {
+            font-size: 26px; font-weight: 800;
+            background: var(--gradient);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .nav-links { display: flex; align-items: center; gap: 40px; }
+        .nav-link {
+            color: var(--text); text-decoration: none;
+            font-size: 15px; font-weight: 500;
+            opacity: .8; transition: all .3s;
+        }
+        .nav-link:hover { opacity: 1; color: var(--secondary); }
+        .nav-toggle {
+            display: none; background: none;
+            border: 1px solid var(--border); border-radius: 10px;
+            color: var(--text); font-size: 18px;
+            width: 42px; height: 42px;
+            align-items: center; justify-content: center;
+            cursor: pointer; transition: border-color .3s;
+        }
+        .nav-toggle:hover { border-color: var(--primary); }
+
+        /* ── HERO ── */
+        .hero {
+            position: relative; min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 140px 32px 100px;
+            overflow: hidden;
+        }
+        /* Animated orbs */
+        .orb {
+            position: absolute; border-radius: 50%;
+            filter: blur(90px); pointer-events: none;
+        }
+        .orb1 { width: 650px; height: 650px; background: rgba(165,32,228,.22); top: -180px; left: -120px; animation: floatOrb 22s ease-in-out infinite; }
+        .orb2 { width: 450px; height: 450px; background: rgba(0,224,184,.15); bottom: -80px; right: -60px; animation: floatOrb 17s ease-in-out infinite reverse; }
+        .orb3 { width: 300px; height: 300px; background: rgba(165,32,228,.1); top: 50%; left: 50%; transform: translate(-50%,-50%); animation: floatOrb 25s ease-in-out infinite 3s; }
+        @keyframes floatOrb {
+            0%,100%  { transform: translate(0,0) scale(1); }
+            33%      { transform: translate(40px,-50px) scale(1.06); }
+            66%      { transform: translate(-30px,35px) scale(.94); }
+        }
+        /* Grid overlay */
+        .hero-grid {
+            position: absolute; inset: 0; pointer-events: none;
+            background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 30%, transparent 100%);
+        }
+        .hero-content {
+            position: relative; z-index: 2;
+            text-align: center; max-width: 960px;
+        }
+        /* Pill badge */
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 8px 20px;
+            background: rgba(165,32,228,.12);
+            border: 1px solid rgba(165,32,228,.35);
+            border-radius: 50px; margin-bottom: 32px;
+            font-size: 14px; font-weight: 500; color: var(--secondary);
+            animation: fadeUp .8s ease both;
+        }
+        .hero-badge i { font-size: 12px; }
+        .hero-h1 {
+            font-size: clamp(42px, 7.5vw, 88px);
+            font-weight: 900; line-height: 1.08;
+            letter-spacing: -1.5px;
+            margin-bottom: 26px;
+            animation: fadeUp .8s .15s ease both;
+        }
+        .hero-h1 .grad {
+            background: var(--gradient);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .hero-sub {
+            font-size: 20px; color: var(--text2); line-height: 1.7;
+            max-width: 620px; margin: 0 auto 48px;
+            animation: fadeUp .8s .3s ease both;
+        }
+        .hero-cta {
+            display: inline-flex; align-items: center; gap: 12px;
+            padding: 18px 42px;
+            background: var(--gradient);
+            color: #fff; font-size: 17px; font-weight: 700;
+            border-radius: 16px; text-decoration: none;
+            box-shadow: 0 12px 40px rgba(165,32,228,.45);
+            transition: transform .3s, box-shadow .3s;
+            animation: fadeUp .8s .45s ease both;
+        }
+        .hero-cta:hover { transform: translateY(-3px); box-shadow: 0 20px 55px rgba(165,32,228,.55); }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Stats bar ── */
+        .stats-bar {
+            background: var(--bg-card);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            padding: 36px 32px;
+        }
+        .stats-inner {
+            max-width: 900px; margin: 0 auto;
+            display: flex; justify-content: center;
+            gap: 80px; flex-wrap: wrap;
+        }
+        .stat { text-align: center; }
+        .stat-num {
+            font-size: 40px; font-weight: 900;
+            background: var(--gradient);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .stat-label { font-size: 14px; color: var(--text2); margin-top: 4px; font-weight: 500; }
+
+        /* ── HOW IT WORKS ── */
+        .section {
+            padding: 100px 32px;
+        }
+        .section-inner { max-width: 1200px; margin: 0 auto; }
+        .section-label {
+            display: inline-flex; align-items: center; gap: 8px;
+            color: var(--secondary); font-size: 13px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 2px;
+            margin-bottom: 18px;
+        }
+        .section-title {
+            font-size: clamp(30px, 4vw, 50px);
+            font-weight: 800; line-height: 1.15;
+            margin-bottom: 14px;
+        }
+        .section-sub {
+            color: var(--text2); font-size: 18px;
+            max-width: 560px; line-height: 1.7;
+            margin-bottom: 64px;
+        }
+
+        /* Steps */
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 2px;
+            background: var(--border);
+            border-radius: 24px;
+            overflow: hidden;
+        }
+        .step-card {
+            background: var(--bg-card);
+            padding: 42px 36px;
+            position: relative;
+            transition: background .3s;
+        }
+        .step-card:hover { background: var(--bg-hover); }
+        .step-num {
+            font-size: 72px; font-weight: 900;
+            background: var(--gradient);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            opacity: .18; position: absolute;
+            top: 24px; right: 30px; line-height: 1;
+        }
+        .step-icon {
+            width: 60px; height: 60px;
+            border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 26px; margin-bottom: 22px;
+        }
+        .step-icon.s1 { background: rgba(165,32,228,.15); color: var(--primary); }
+        .step-icon.s2 { background: rgba(0,224,184,.15); color: var(--secondary); }
+        .step-icon.s3 { background: rgba(59,130,246,.15); color: #3b82f6; }
+        .step-title { font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+        .step-text { color: var(--text2); font-size: 15px; line-height: 1.7; }
+
+        /* ── FEATURES ── */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .feat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px; padding: 32px 28px;
+            transition: all .3s; position: relative; overflow: hidden;
+        }
+        .feat-card::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 2px;
+            opacity: 0; transition: opacity .3s;
+        }
+        .feat-card:hover { transform: translateY(-5px); border-color: rgba(165,32,228,.35); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+        .feat-card:hover::before { opacity: 1; background: var(--gradient); }
+        .feat-icon {
+            width: 56px; height: 56px; border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; margin-bottom: 20px;
+        }
+        .feat-title { font-size: 19px; font-weight: 700; margin-bottom: 10px; }
+        .feat-text { color: var(--text2); font-size: 14px; line-height: 1.75; }
+
+        /* ── CTA BAND ── */
+        .cta-band {
+            margin: 0 32px 100px;
+            background: var(--gradient);
+            border-radius: 28px; padding: 70px 50px;
+            text-align: center; position: relative; overflow: hidden;
+        }
+        .cta-band::before {
+            content: '';
+            position: absolute; inset: 2px;
+            background: var(--bg-dark);
+            border-radius: 26px;
+        }
+        .cta-band-inner { position: relative; z-index: 1; }
+        .cta-band h2 { font-size: clamp(28px, 4vw, 48px); font-weight: 800; margin-bottom: 16px; }
+        .cta-band p { color: var(--text2); font-size: 18px; margin-bottom: 36px; }
+        .cta-band a {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 17px 40px;
+            background: var(--gradient);
+            color: #fff; font-size: 16px; font-weight: 700;
+            border-radius: 14px; text-decoration: none;
+            box-shadow: 0 10px 35px rgba(165,32,228,.4);
+            transition: transform .3s, box-shadow .3s;
+        }
+        .cta-band a:hover { transform: translateY(-3px); box-shadow: 0 18px 50px rgba(165,32,228,.55); }
+
+        /* ── FOOTER ── */
+        .footer {
+            background: var(--bg-card);
+            border-top: 1px solid var(--border);
+            padding: 60px 32px 32px;
+        }
+        .footer-inner { max-width: 1400px; margin: 0 auto; }
+        .footer-top {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 60px; padding-bottom: 48px;
+            border-bottom: 1px solid var(--border);
+        }
+        .footer-about p { color: var(--text2); line-height: 1.8; margin-top: 20px; font-size: 15px; }
+        .footer-col-title { font-size: 15px; font-weight: 700; margin-bottom: 20px; color: var(--text); }
+        .footer-links { list-style: none; }
+        .footer-links li { margin-bottom: 13px; }
+        .footer-links a { color: var(--text2); text-decoration: none; font-size: 14px; transition: color .3s; }
+        .footer-links a:hover { color: var(--secondary); }
+        .social-row { display: flex; gap: 12px; margin-top: 24px; }
+        .social-icon {
+            width: 42px; height: 42px;
+            background: rgba(255,255,255,.05);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text); font-size: 16px;
+            text-decoration: none; transition: all .3s;
+        }
+        .social-icon:hover { background: var(--secondary); border-color: var(--secondary); color: #000; }
+        .footer-bottom {
+            padding-top: 28px;
+            display: flex; justify-content: space-between; align-items: center;
+            color: var(--text3); font-size: 13px;
+            flex-wrap: wrap; gap: 12px;
+        }
+
+        /* ── Scroll Reveal ── */
+        .reveal {
+            opacity: 0;
+            transform: translateY(36px);
+            transition: opacity .65s cubic-bezier(.215,.61,.355,1), transform .65s cubic-bezier(.215,.61,.355,1);
+        }
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .reveal[data-delay="1"] { transition-delay: .1s; }
+        .reveal[data-delay="2"] { transition-delay: .2s; }
+        .reveal[data-delay="3"] { transition-delay: .3s; }
+        .reveal[data-delay="4"] { transition-delay: .4s; }
+        .reveal[data-delay="5"] { transition-delay: .5s; }
+
+        /* ── Responsive ── */
+        @media (max-width: 1024px) {
+            .footer-top { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .nav-toggle { display: flex; }
+            .hero { padding: 120px 20px 80px; }
+            .hero-h1 { letter-spacing: -1px; }
+            .stats-inner { gap: 40px; }
+            .stat-num { font-size: 32px; }
+            .section { padding: 70px 20px; }
+            .cta-band { margin: 0 20px 70px; padding: 50px 24px; }
+            .footer-top { grid-template-columns: 1fr; gap: 40px; }
+            .footer-bottom { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-screen" id="loadingScreen">
+    <div class="loader"></div>
+    <p>Loading...</p>
+</div>
+
+<!-- Mobile Nav -->
+<div class="nav-mobile" id="navMobile">
+    <button class="nm-close" onclick="closeMobileNav()"><i class="fas fa-times"></i></button>
+    <a href="#how" class="nm-link" onclick="closeMobileNav()">How it Works</a>
+    <a href="#features" class="nm-link" onclick="closeMobileNav()">Features</a>
+</div>
+
+<!-- Header -->
+<header class="header" id="header">
+    <div class="header-inner">
+        <a href="index.html" class="logo">
+            <div class="logo-icon"><i class="fas fa-cloud"></i></div>
+            <span class="logo-text" id="siteName">FileShare</span>
+        </a>
+        <nav class="nav-links">
+            <a href="#how" class="nav-link">How it Works</a>
+            <a href="#features" class="nav-link">Features</a>
+        </nav>
+        <button class="nav-toggle" onclick="openMobileNav()"><i class="fas fa-bars"></i></button>
+    </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-content">
+        <div class="hero-badge"><i class="fas fa-shield-alt"></i> Verified &amp; Secure File Downloads</div>
+        <h1 class="hero-h1">Download Files<br><span class="grad">Fast. Direct. Safe.</span></h1>
+        <p class="hero-sub">Get your files in seconds. Direct download links with no waiting, no registration, no hassle.</p>
+        <a href="#how" class="hero-cta"><i class="fas fa-arrow-down"></i> See How it Works</a>
+    </div>
+</section>
+
+<!-- Stats -->
+<div class="stats-bar">
+    <div class="stats-inner">
+        <div class="stat">
+            <div class="stat-num" id="filesCount">0</div>
+            <div class="stat-label">Files Hosted</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num" id="downloadsCount">0</div>
+            <div class="stat-label">Total Downloads</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num" id="sizeCount">0 B</div>
+            <div class="stat-label">Total Size</div>
+        </div>
+    </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+    <div class="section-inner">
+        <div class="section-label"><i class="fas fa-circle-dot"></i> Simple Process</div>
+        <h2 class="section-title">Download in 3 Simple Steps</h2>
+        <p class="section-sub">No accounts, no subscriptions. Just click, wait a moment, and download your file.</p>
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-num">1</div>
+                <div class="step-icon s1"><i class="fas fa-link"></i></div>
+                <h3 class="step-title">Open the Link</h3>
+                <p class="step-text">Click the direct download link shared with you. You'll land on a secure file details page with all the information you need.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-num">2</div>
+                <div class="step-icon s2"><i class="fas fa-mouse-pointer"></i></div>
+                <h3 class="step-title">Click Download</h3>
+                <p class="step-text">Hit the Download button and wait a few seconds. Our system verifies the file and prepares your direct download link.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-num">3</div>
+                <div class="step-icon s3"><i class="fas fa-check-circle"></i></div>
+                <h3 class="step-title">Get Your File</h3>
+                <p class="step-text">Your file downloads instantly to your device at full speed. No throttling, no waiting — just a clean, direct transfer.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" id="features" style="padding-top:0;">
+    <div class="section-inner">
+        <div class="section-label"><i class="fas fa-circle-dot"></i> Why Choose Us</div>
+        <h2 class="section-title">Everything You Need</h2>
+        <p class="section-sub">Built with speed and reliability in mind so your files are always accessible.</p>
+        <div class="features-grid">
+            <div class="feat-card reveal" data-delay="1">
+                <div class="feat-icon" style="background:rgba(165,32,228,.15);color:var(--primary);"><i class="fas fa-bolt"></i></div>
+                <h3 class="feat-title">Lightning Fast</h3>
+                <p class="feat-text">Direct download links mean zero intermediate redirects. You get to your file as fast as possible, every time.</p>
+            </div>
+            <div class="feat-card reveal" data-delay="2">
+                <div class="feat-icon" style="background:rgba(0,224,184,.15);color:var(--secondary);"><i class="fas fa-shield-alt"></i></div>
+                <h3 class="feat-title">Secure by Design</h3>
+                <p class="feat-text">Admin access is protected by Firebase Authentication. Files are served through verified sources only.</p>
+            </div>
+            <div class="feat-card reveal" data-delay="3">
+                <div class="feat-icon" style="background:rgba(59,130,246,.15);color:#3b82f6;"><i class="fas fa-mobile-alt"></i></div>
+                <h3 class="feat-title">Mobile Friendly</h3>
+                <p class="feat-text">Every page is fully responsive. Download files on any device — phone, tablet, or desktop — with equal ease.</p>
+            </div>
+            <div class="feat-card reveal" data-delay="4">
+                <div class="feat-icon" style="background:rgba(251,191,36,.15);color:#fbbf24;"><i class="fas fa-chart-line"></i></div>
+                <h3 class="feat-title">Download Analytics</h3>
+                <p class="feat-text">Track how many times each file has been downloaded. Real-time stats keep the admin fully informed.</p>
+            </div>
+            <div class="feat-card reveal" data-delay="5">
+                <div class="feat-icon" style="background:rgba(236,72,153,.15);color:#ec4899;"><i class="fas fa-tags"></i></div>
+                <h3 class="feat-title">File Categories</h3>
+                <p class="feat-text">Organize files by category — Software, Games, Books, Video, Audio, and more — for clean management.</p>
+            </div>
+            <div class="feat-card reveal" data-delay="1">
+                <div class="feat-icon" style="background:rgba(16,185,129,.15);color:#10b981;"><i class="fas fa-cloud"></i></div>
+                <h3 class="feat-title">Always Online</h3>
+                <p class="feat-text">Backed by cloud infrastructure for real-time sync. Changes go live instantly — no downtime, no delays.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Band -->
+<div class="cta-band">
+    <div class="cta-band-inner">
+        <h2>Ready to Download?</h2>
+        <p>Use your direct link to access any file — fast and secure.</p>
+        <a href="#how"><i class="fas fa-download"></i> Learn How it Works</a>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+    <div class="footer-inner">
+        <div class="footer-top">
+            <div class="footer-about">
+                <a href="index.html" class="logo">
+                    <div class="logo-icon"><i class="fas fa-cloud"></i></div>
+                    <span class="logo-text" id="footerName">FileShare</span>
+                </a>
+                <p>A modern file delivery platform built for speed, security, and simplicity. Direct links, no waiting.</p>
+                <div class="social-row" id="socialRow">
+                    <a href="#" class="social-icon" id="socialTg" title="Telegram" style="display:none"><i class="fab fa-telegram"></i></a>
+                    <a href="#" class="social-icon" id="socialTw" title="Twitter / X" style="display:none"><i class="fab fa-twitter"></i></a>
+                    <a href="#" class="social-icon" id="socialIg" title="Instagram" style="display:none"><i class="fab fa-instagram"></i></a>
+                    <a href="#" class="social-icon" id="socialYt" title="YouTube" style="display:none"><i class="fab fa-youtube"></i></a>
+                </div>
+            </div>
+            <div>
+                <h4 class="footer-col-title">Quick Links</h4>
+                <ul class="footer-links">
+                    <li><a href="#how">How it Works</a></li>
+                    <li><a href="#features">Features</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="footer-col-title">Legal</h4>
+                <ul class="footer-links">
+                    <li><a href="#">Privacy Policy</a></li>
+                    <li><a href="#">Terms &amp; Conditions</a></li>
+                    <li><a href="#">DMCA</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© <span id="footerYear"></span> <span id="copyrightName">FileShare</span>. <span id="footerCustomText">All rights reserved.</span></p>
+        </div>
+    </div>
+</footer>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<script>
+    document.getElementById('footerYear').textContent = new Date().getFullYear();
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyC_Z4YUsQSgIFdACc8VI2qktfHdl6yYRHw",
+        authDomain: "streaming-19ffd.firebaseapp.com",
+        databaseURL: "https://streaming-19ffd-default-rtdb.firebaseio.com",
+        projectId: "streaming-19ffd",
+        storageBucket: "streaming-19ffd.firebasestorage.app"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // Settings + custom code
+    db.ref('settings').once('value').then(snap => {
+        const s = snap.val();
+        if (!s) return;
+        const name = s.siteName || 'FileShare';
+        document.getElementById('siteName').textContent       = name;
+        document.getElementById('footerName').textContent     = name;
+        document.getElementById('copyrightName').textContent  = name;
+        document.title = name + ' – Fast & Secure File Downloads';
+        // Customization
+        if (s.customization) {
+            const c = s.customization;
+            // Social links
+            const setLink = (id, url) => { if (url) { const el=document.getElementById(id); el.href=url; el.style.display='flex'; } };
+            setLink('socialTg', c.telegram); setLink('socialTw', c.twitter);
+            setLink('socialIg', c.instagram); setLink('socialYt', c.youtube);
+            // Hero subtitle
+            if (c.heroSubtitle) document.querySelector('.hero-sub').textContent = c.heroSubtitle;
+            // Footer text
+            if (c.footerText) document.getElementById('footerCustomText').textContent = c.footerText;
+            // Logo icon
+            if (c.logoIcon) document.querySelectorAll('.logo-icon i').forEach(i => i.className = 'fas ' + c.logoIcon);
+        }
+        // Content protection
+        if (s.protection && s.protection.enabled) {
+            document.addEventListener('contextmenu', e => e.preventDefault());
+            document.addEventListener('keydown', e => {
+                if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key)) || (e.ctrlKey && e.key === 'U')) {
+                    e.preventDefault();
+                }
+            });
+        }
+        injectCustomCode(s);
+    });
+
+    // Stats
+    db.ref('files').on('value', snap => {
+        const data = snap.val();
+        const files = data ? Object.values(data) : [];
+        document.getElementById('filesCount').textContent     = formatNum(files.length);
+        document.getElementById('downloadsCount').textContent = formatNum(files.reduce((s,f) => s+(f.downloads||0), 0));
+        document.getElementById('sizeCount').textContent      = formatSize(files.reduce((s,f)=> s+(f.size||0), 0));
+    });
+
+    setTimeout(() => document.getElementById('loadingScreen').classList.add('hide'), 700);
+
+    window.addEventListener('scroll', () => {
+        document.getElementById('header').classList.toggle('scrolled', scrollY > 50);
+    });
+
+    function openMobileNav()  { document.getElementById('navMobile').classList.add('open'); }
+    function closeMobileNav() { document.getElementById('navMobile').classList.remove('open'); }
+
+    function formatNum(n) {
+        if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+        if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
+        return String(n);
+    }
+    function formatSize(b) {
+        if (!b) return '0 B';
+        const sz = ['B','KB','MB','GB'], i = Math.floor(Math.log(b)/Math.log(1024));
+        return parseFloat((b/Math.pow(1024,i)).toFixed(1))+' '+sz[i];
+    }
+
+    function injectCustomCode(s) {
+        if (!s || !s.code) return;
+        if (s.code.analytics) {
+            const id = s.code.analytics.trim();
+            if (id) {
+                const sc = document.createElement('script');
+                sc.async = true;
+                sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+                document.head.appendChild(sc);
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date()); gtag('config', id);
+            }
+        }
+        if (s.code.head) document.head.insertAdjacentHTML('beforeend', s.code.head);
+        if (s.code.body) document.body.insertAdjacentHTML('beforeend', s.code.body);
+    }
+    /* ── Scroll Reveal (Intersection Observer) ── */
+    const revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                revealObserver.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+</script>
+</body>
+</html>
